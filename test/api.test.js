@@ -2,7 +2,7 @@
 'use strict'
 
 const { describe, test, before, after } = require('node:test')
-const assert = require('node:assert')
+const assert = require('node:assert/strict')
 
 const Provider = require('../dist/provider')
 

@@ -31,3 +31,7 @@ First entry of this change log. Earlier versions are on npm and in the git histo
   tests do not use them, and the README sections they generated are kept as
   they are.
 * `publishConfig.access` is `public`, and `CHANGES.md` is in the package.
+* The tests use the strict assertion mode, `node:assert/strict`, instead
+  of the loose `node:assert`. The 11 tests are the same, with the same
+  expected values. The repository has an `.nvmrc` that selects Node.js
+  24.
