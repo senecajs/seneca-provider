@@ -51,6 +51,9 @@ TEST_PATTERN=child-provider npm run test-some
 
 ## Tests run against the build
 
+The tests use the Node.js test runner (`node:test`) with
+`node:assert/strict`, on Node.js 24 or later (`.nvmrc` selects 24).
+
 Tests are plain `.js` and require `../dist/provider` — the compiled
 output, not `src/`. **`npm test` does not build first**, so run
 `npm run build` after editing anything in `src/` or you will be
