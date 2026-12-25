@@ -3,6 +3,7 @@
 
 const { describe, test } = require('node:test')
 const assert = require('node:assert/strict')
+const Http = require('node:http')
 
 const Provider = require('../dist/provider')
 const ProviderDoc = require('../dist/provider-doc')
@@ -174,7 +175,19 @@ describe('provider', () => {
   })
 
 
-  test('child-provider', async () => {
+  test('child-provider', async (t) => {
+    // Answers as the GitHub API does for a repository that exists and for one
+    // that does not, so the test needs no network and no token.
+    const server = Http.createServer((req, res) => {
+      const found = '/repos/senecajs/seneca-provider' === req.url
+      res.writeHead(found ? 200 : 404, { 'content-type': 'application/json' })
+      res.end(JSON.stringify(found ?
+        { full_name: 'senecajs/seneca-provider' } : { message: 'Not Found' }))
+    })
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+    t.after(() => { server.closeAllConnections(); server.close() })
+    const url = `http://127.0.0.1:${server.address().port}/repos/senecajs/`
+
     const s0 = Seneca({ legacy: false })
       .test()
       .quiet()
@@ -184,19 +197,10 @@ describe('provider', () => {
         const seneca = this
         const entityBuilder = seneca.export('provider/entityBuilder')
 
-        // This test hits the live GitHub API. Unauthenticated requests are
-        // capped at 60/hour per IP, which CI runners share - authenticate
-        // when a token is available to lift the cap to 5000/hour.
-        const config = { headers: {} }
-        if (process.env.GITHUB_TOKEN) {
-          config.headers.Authorization = 'Bearer ' + process.env.GITHUB_TOKEN
-        }
-
         const { makeUrl, getJSON } =
           seneca.export('provider/makeUtils')({
             name: 'repohome',
-            url: 'https://api.github.com/repos/senecajs/',
-            config,
+            url,
           })
 
         entityBuilder(seneca, {
@@ -229,7 +233,7 @@ describe('provider', () => {
 
     await assert.rejects(
       () => s0.entity('provider/repohome/readme').load$('not-a-seneca-plugin'),
-      (e) => e.message.includes('Provider repohome')
+      (e) => e.message.includes('Provider repohome 404')
     )
   })
 

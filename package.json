@@ -49,7 +49,7 @@
     "express": "^5.2.1",
     "seneca": "^4.0.0",
     "seneca-msg-test": "^5.0.0",
-    "typescript": "^7.0.2"
+    "typescript": "7.1.2"
   },
   "peerDependencies": {
     "@seneca/entity": "^29.0.0",

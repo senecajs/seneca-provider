@@ -35,3 +35,6 @@ First entry of this change log. Earlier versions are on npm and in the git histo
   of the loose `node:assert`. The 11 tests are the same, with the same
   expected values. The repository has an `.nvmrc` that selects Node.js
   24.
+* The build uses TypeScript 7.1.2 exactly, so that a new compiler release
+  does not change the committed build output. The test `child-provider` calls
+  a local HTTP server instead of the GitHub API.
