@@ -222,14 +222,21 @@ All three helpers throw a plain `Error` on failure:
 
 ```js
 err.message           // 'Provider <name> <status>'
+err.provider.name     // the name passed to makeUtils
+err.provider.status   // the HTTP status
+err.provider.url      // HTTP(S) origin and path, when available
 err.provider.response // the fetch Response object
-err.provider.options  // the *plugin* options, not utilopts
-err.provider.config   // the per-call config as passed in
 err.provider.body     // parsed JSON, or text if not JSON
 ```
 
-`err.provider.body` is set by `post` and `delete` only — `get` does
-**not** attach it.
+The error omits plugin options and per-call config because they can
+contain credentials. For absolute HTTP(S) URLs, `url` excludes user
+information, the query string and the fragment. Other URLs are omitted.
+
+`response` and `body` are non-enumerable so that ordinary JSON
+serialization and console output omit them. Both remain directly
+accessible. Only `post` and `delete` attach `body`. For `get`, read the
+body from `err.provider.response`.
 
 ### `asyncLocalStorage`
 

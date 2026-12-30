@@ -3,6 +3,7 @@
 
 const { describe, test, before, after } = require('node:test')
 const assert = require('node:assert/strict')
+const { inspect } = require('node:util')
 
 const Provider = require('../dist/provider')
 
@@ -23,6 +24,67 @@ describe('api', () => {
 
   after(async () => {
     server.close()
+  })
+
+
+  for (const method of ['getJSON', 'postJSON', 'deleteJSON']) {
+    test(method + '-error-metadata', async () => {
+      const seneca = makeSeneca({
+        provider: {
+          api: { keys: { main: { value: 'private-key' } } }
+        }
+      })
+      await seneca.ready()
+
+      const url = 'http://127.0.0.1:60101/failure'
+      const utils = seneca.export('provider/makeUtils')({ name: 'api', url })
+      const config = { headers: { Authorization: 'Bearer private-token' } }
+      if ('postJSON' === method) {
+        config.body = { data: 'private-request' }
+      }
+
+      const err = await utils[method](url + '?key=private-query', config)
+        .catch(e => e)
+      assert.ok(err instanceof Error)
+      assert.equal(err.message, 'Provider api 500')
+      assert.doesNotMatch(JSON.stringify(err), /private-/)
+      assert.doesNotMatch(inspect(err, { depth: null }), /private-/)
+      assert.deepEqual({ ...err.provider }, { name: 'api', status: 500, url })
+      assert.equal('options' in err.provider, false)
+      assert.equal('config' in err.provider, false)
+
+      const response = err.provider.response
+      assert.equal(response.status, 500)
+      assert.equal(response.headers.get('X-Detail'), 'private-header')
+      if ('getJSON' === method) {
+        assert.equal('body' in err.provider, false)
+        assert.deepEqual(await response.json(), { message: 'private-body' })
+      } else {
+        assert.deepEqual(err.provider.body, { message: 'private-body' })
+      }
+    })
+  }
+
+
+  test('error-url', async (t) => {
+    t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 503 }))
+    const seneca = makeSeneca()
+    await seneca.ready()
+    const { getJSON } = seneca.export('provider/makeUtils')({ name: 'api' })
+
+    for (const [url, expected] of [
+      ['https://user:private-pw@api.test/item?private-query#private-hash', 'https://api.test/item'],
+      ['/relative?private-query', undefined],
+      ['invalid private-url', undefined],
+      ['data:text/plain,private-data', undefined],
+    ]) {
+      await assert.rejects(getJSON(url), err => {
+        assert.equal(err.message, 'Provider api 503')
+        assert.equal(err.provider.url, expected)
+        assert.doesNotMatch(inspect(err, { depth: null }), /private-/)
+        return true
+      })
+    }
   })
 
 

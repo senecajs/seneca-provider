@@ -157,8 +157,6 @@ function provider(this: any, options: ProviderOptions) {
 
 
   function makeUtils(utilopts: ProviderUtilityOptions) {
-    // TODO: provider name for better errors
-
     utilopts.name = utilopts.name || ''
 
     const sharedConfig = utilopts.config || {}
@@ -197,6 +195,34 @@ function provider(this: any, options: ProviderOptions) {
     }
 
 
+    async function makeError(url: string, res: Response, readBody = false) {
+      const err: any = new Error('Provider ' + utilopts.name + ' ' + res.status)
+      err.provider = {
+        name: utilopts.name,
+        status: res.status,
+        response: res,
+      }
+
+      const parsed = URL.parse(url)
+      if (parsed && ('https:' === parsed.protocol || 'http:' === parsed.protocol)) {
+        err.provider.url = parsed.origin + parsed.pathname
+      }
+
+      // Keep the raw response and body available to callers but out of logs.
+      Object.defineProperty(err.provider, 'response', { enumerable: false })
+      if (readBody) {
+        try {
+          err.provider.body = await res.json()
+        } catch (e: any) {
+          err.provider.body = await res.text()
+        }
+        Object.defineProperty(err.provider, 'body', { enumerable: false })
+      }
+
+      return err
+    }
+
+
     async function get(url: string, config?: any) {
       const getConfig = deep(sharedConfig, config)
       const store = { config: getConfig }
@@ -211,13 +237,7 @@ function provider(this: any, options: ProviderOptions) {
           const json: any = await res.json()
           return json
         } else {
-          const err: any = new Error('Provider ' + utilopts.name + ' ' + res.status)
-          err.provider = {
-            response: res,
-            options,
-            config,
-          }
-          throw err
+          throw await makeError(url, res)
         }
       })
     }
@@ -250,20 +270,7 @@ function provider(this: any, options: ProviderOptions) {
           return json
         }
         else {
-          const err: any = new Error('Provider ' + utilopts.name + ' ' + res.status)
-          err.provider = {
-            response: res,
-            options,
-            config,
-          }
-
-          try {
-            err.provider.body = await res.json()
-          } catch (e: any) {
-            err.provider.body = await res.text()
-          }
-
-          throw err
+          throw await makeError(url, res, true)
         }
       })
     }
@@ -290,20 +297,7 @@ function provider(this: any, options: ProviderOptions) {
           const json: any = await res.json()
           return json
         } else {
-          const err: any = new Error('Provider ' + utilopts.name + ' ' + res.status)
-          err.provider = {
-            response: res,
-            options,
-            config,
-          }
-
-          try {
-            err.provider.body = await res.json()
-          } catch (e: any) {
-            err.provider.body = await res.text()
-          }
-
-          throw err
+          throw await makeError(url, res, true)
         }
       })
     }

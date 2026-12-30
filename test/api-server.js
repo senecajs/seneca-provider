@@ -29,6 +29,10 @@ function makeApiServer() {
       // console.log('REQ', req.path, state)
       req.next()
     })
+    .all('/failure', (req, res) => {
+      res.set('X-Detail', 'private-header')
+      res.status(500).json({ message: 'private-body' })
+    })
   
     .get('/token/refresh', (req, res) => {
       let key = req.get('x-sp-key')

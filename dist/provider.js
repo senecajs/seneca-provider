@@ -87,7 +87,6 @@ function provider(options) {
         }
     }
     function makeUtils(utilopts) {
-        // TODO: provider name for better errors
         utilopts.name = utilopts.name || '';
         const sharedConfig = utilopts.config || {};
         const asyncLocalStorage = new node_async_hooks_1.AsyncLocalStorage();
@@ -118,6 +117,30 @@ function provider(options) {
             }
             return url;
         }
+        async function makeError(url, res, readBody = false) {
+            const err = new Error('Provider ' + utilopts.name + ' ' + res.status);
+            err.provider = {
+                name: utilopts.name,
+                status: res.status,
+                response: res,
+            };
+            const parsed = URL.parse(url);
+            if (parsed && ('https:' === parsed.protocol || 'http:' === parsed.protocol)) {
+                err.provider.url = parsed.origin + parsed.pathname;
+            }
+            // Keep the raw response and body available to callers but out of logs.
+            Object.defineProperty(err.provider, 'response', { enumerable: false });
+            if (readBody) {
+                try {
+                    err.provider.body = await res.json();
+                }
+                catch (e) {
+                    err.provider.body = await res.text();
+                }
+                Object.defineProperty(err.provider, 'body', { enumerable: false });
+            }
+            return err;
+        }
         async function get(url, config) {
             const getConfig = deep(sharedConfig, config);
             const store = { config: getConfig };
@@ -130,13 +153,7 @@ function provider(options) {
                     return json;
                 }
                 else {
-                    const err = new Error('Provider ' + utilopts.name + ' ' + res.status);
-                    err.provider = {
-                        response: res,
-                        options,
-                        config,
-                    };
-                    throw err;
+                    throw await makeError(url, res);
                 }
             });
         }
@@ -159,19 +176,7 @@ function provider(options) {
                     return json;
                 }
                 else {
-                    const err = new Error('Provider ' + utilopts.name + ' ' + res.status);
-                    err.provider = {
-                        response: res,
-                        options,
-                        config,
-                    };
-                    try {
-                        err.provider.body = await res.json();
-                    }
-                    catch (e) {
-                        err.provider.body = await res.text();
-                    }
-                    throw err;
+                    throw await makeError(url, res, true);
                 }
             });
         }
@@ -190,19 +195,7 @@ function provider(options) {
                     return json;
                 }
                 else {
-                    const err = new Error('Provider ' + utilopts.name + ' ' + res.status);
-                    err.provider = {
-                        response: res,
-                        options,
-                        config,
-                    };
-                    try {
-                        err.provider.body = await res.json();
-                    }
-                    catch (e) {
-                        err.provider.body = await res.text();
-                    }
-                    throw err;
+                    throw await makeError(url, res, true);
                 }
             });
         }

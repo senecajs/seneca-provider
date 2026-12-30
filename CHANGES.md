@@ -1,5 +1,13 @@
 # Changes
 
+## Unreleased
+
+* HTTP errors no longer carry `err.provider.options` or
+  `err.provider.config`, which could expose credentials in logs.
+  Use `err.provider.name`, `status` and `url` for diagnostics.
+  The original response and any parsed body remain directly accessible
+  as non-enumerable properties.
+
 ## 5.0.0 2026-11-20
 
 First entry of this change log. Earlier versions are on npm and in the git history.

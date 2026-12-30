@@ -187,8 +187,6 @@ reference docs where they bite:
   type.
 - `err.provider.body` is attached by `post` and `delete`, but not by
   `get`.
-- `err.provider.options` is the **plugin** options object, not the
-  `makeUtils` options — a naming collision that reads the wrong way.
 - The `debug` option is declared in `ProviderUtilityOptions` and never
   read.
 - The `fetch` option and the `node-fetch` fallback are dead weight on
